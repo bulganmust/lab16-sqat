@@ -1,0 +1,3 @@
+src/main/java/mn/edu/must/sqat/TicketPricing.java: UTF-8 OK
+src/test/java/mn/edu/must/sqat/TicketPricingSpecificationTest.java: UTF-8 OK
+src/test/java/mn/edu/must/sqat/TicketPricingTest.java: UTF-8 OK
