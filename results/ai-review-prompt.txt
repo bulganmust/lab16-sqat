@@ -1,0 +1,849 @@
+TicketPricing системийн Pull Request-д code review хий.
+
+TicketPricing.java файлын Javadoc спецификацийг
+үнэний эх сурвалж болгон ашигла.
+
+Дараах 6 чиглэлээр шалга:
+1. Correctness
+2. Tests
+3. Readability
+4. Security
+5. Design
+6. Process
+
+Олдвор бүрд файл, кодын хэсэг, severity,
+үндэслэл, засах санал бич.
+
+Бодит алдаа, тестийн дутагдал, нэмэлт сайжруулалтыг
+тусад нь ангил. Байхгүй алдааг зохиож болохгүй.
+Монгол хэлээр хариул.
+
+=== PRODUCTION CODE ===
+package mn.edu.must.sqat;
+
+/**
+ * Лаб 16 — Кино театрын тасалбарын үнийн логик.
+ *
+ * <p><b>СПЕЦИФИКАЦИ (үнэний эх сурвалж — тестээ ЭНЭНД тулгуурлаж бич!):</b></p>
+ *
+ * <p>basePrice(age) — насаар суурь үнэ:</p>
+ * <ul>
+ *   <li>age &lt; 0 эсвэл age &gt; 120 — IllegalArgumentException</li>
+ *   <li>0-5 нас (багачууд) — 0 төгрөг (үнэгүй)</li>
+ *   <li>6-17 нас (хүүхэд) — 5000 төгрөг</li>
+ *   <li>18-64 нас (том хүн) — 10000 төгрөг</li>
+ *   <li>65-120 нас (ахмад) — 4000 төгрөг</li>
+ * </ul>
+ *
+ * <p>finalPrice(age, weekend, groupSize) — эцсийн үнэ:</p>
+ * <ul>
+ *   <li>groupSize &lt; 1 — IllegalArgumentException</li>
+ *   <li>суурь үнийг basePrice-аар тооцно</li>
+ *   <li>weekend үнэн бол суурь үнэ дээр 20% нэмэгдэл</li>
+ *   <li>groupSize &gt;= 10 бол (нэмэгдлийн ДАРААХ үнээс) 15% хөнгөлөлт</li>
+ *   <li>бүх тооцоо бүхэл тоогоор (int)</li>
+ * </ul>
+ *
+ * <p>АНХААР: доорх хэрэгжүүлэлт спецификациас ХЭД ХЭДЭН газар зөрдөг.
+ * Таны ажил — спецификациас тест бичиж зөрүүг илрүүлээд засах.</p>
+ */
+public final class TicketPricing {
+
+    /** Насаар суурь үнэ тооцно. */
+    public int basePrice(int age) {
+        if (age < 0 || age > 120) {
+            throw new IllegalArgumentException("нас 0-120 хооронд байх ёстой");
+        }
+        if (age <= 5) {
+            return 0;
+        }
+        if (age <= 17) {
+            return 5000;
+        }
+        if (age >= 65) {
+            return 4000;
+        }
+        return 10000;
+    }
+
+    /** Эцсийн үнэ: суурь + амралтын өдрийн нэмэгдэл + бүлгийн хөнгөлөлт. */
+    public int finalPrice(int age, boolean weekend, int groupSize) {
+        if (groupSize < 1) {
+            throw new IllegalArgumentException("groupSize 1-ээс багагүй байх ёстой");
+        }
+        int price = basePrice(age);
+        if (weekend) {
+            price = price + price / 5;
+        }
+        if (groupSize >= 10) {
+            price = price * 85 / 100;
+        }
+        return price;
+    }
+}
+=== ORIGINAL TESTS ===
+package mn.edu.must.sqat;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * ЭХЛЭЛИЙН тестүүд — ангиудын ДУНДААС авсан "аюулгүй" утгууд.
+ *
+ * <p>Эдгээр бүгд ногоон. Гэхдээ Лаб 9, 11-ийн сургамжийг сана:
+ * хамралт өндөр, тест ногоон байлаа гээд код зөв гэсэн үг БИШ.
+ * Таны ажил: спецификациас ЗААГ утгын тестүүд нэмж зөрүүг илрүүлэх.</p>
+ */
+class TicketPricingTest {
+
+    private final TicketPricing tp = new TicketPricing();
+
+    @Test
+    @DisplayName("basePrice: багачууд (3 нас) үнэгүй")
+    void toddlerFree() {
+        assertEquals(0, tp.basePrice(3));
+    }
+
+    @Test
+    @DisplayName("basePrice: хүүхэд (12 нас) 5000")
+    void childPrice() {
+        assertEquals(5000, tp.basePrice(12));
+    }
+
+    @Test
+    @DisplayName("basePrice: том хүн (30 нас) 10000")
+    void adultPrice() {
+        assertEquals(10000, tp.basePrice(30));
+    }
+
+    @Test
+    @DisplayName("basePrice: ахмад (70 нас) 4000")
+    void seniorPrice() {
+        assertEquals(4000, tp.basePrice(70));
+    }
+
+    @Test
+    @DisplayName("basePrice: сөрөг нас exception")
+    void negativeAgeThrows() {
+        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(-1));
+    }
+
+    @Test
+    @DisplayName("finalPrice: groupSize 0 exception")
+    void zeroGroupThrows() {
+        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(30, false, 0));
+    }
+
+    @Test
+    @DisplayName("finalPrice: амралтын өдөр үнэ нэмэгддэг (СУЛ тест!)")
+    void weekendCostsMore() {
+        // Лаб 11-ийн 'сул assert'-ын жишээ: чиглэлийг л шалгаж байна, ХЭМЖЭЭГ биш.
+        // Спецификаци яг хэд гэж хэлж байгааг тестээр шалгах нь ТАНЫ даалгавар.
+        assertTrue(tp.finalPrice(30, true, 1) > tp.finalPrice(30, false, 1));
+    }
+
+    @Test
+    @DisplayName("finalPrice: 10 хүний бүлэг, энгийн өдөр 8500")
+    void groupDiscountWeekday() {
+        assertEquals(8500, tp.finalPrice(30, false, 10));
+    }
+}
+=== SPECIFICATION TESTS ===
+package mn.edu.must.sqat;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class TicketPricingSpecificationTest {
+
+    private final TicketPricing tp = new TicketPricing();
+
+    @Test
+    @DisplayName("T01: нас -1 хүчингүй")
+    void ageMinusOne() {
+        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(-1));
+    }
+
+    @Test
+    @DisplayName("T02: нас 0")
+    void ageZero() {
+        assertEquals(0, tp.basePrice(0));
+    }
+
+    @Test
+    @DisplayName("T03: нас 1")
+    void ageOne() {
+        assertEquals(0, tp.basePrice(1));
+    }
+
+    @Test
+    @DisplayName("T04: нас 4")
+    void ageFour() {
+        assertEquals(0, tp.basePrice(4));
+    }
+
+    @Test
+    @DisplayName("T05: нас 5")
+    void ageFive() {
+        assertEquals(0, tp.basePrice(5));
+    }
+
+    @Test
+    @DisplayName("T06: нас 6")
+    void ageSix() {
+        assertEquals(5000, tp.basePrice(6));
+    }
+
+    @Test
+    @DisplayName("T07: нас 7")
+    void ageSeven() {
+        assertEquals(5000, tp.basePrice(7));
+    }
+
+    @Test
+    @DisplayName("T08: нас 16")
+    void ageSixteen() {
+        assertEquals(5000, tp.basePrice(16));
+    }
+
+    @Test
+    @DisplayName("T09: нас 17")
+    void ageSeventeen() {
+        assertEquals(5000, tp.basePrice(17));
+    }
+
+    @Test
+    @DisplayName("T10: нас 18")
+    void ageEighteen() {
+        assertEquals(10000, tp.basePrice(18));
+    }
+
+    @Test
+    @DisplayName("T11: нас 19")
+    void ageNineteen() {
+        assertEquals(10000, tp.basePrice(19));
+    }
+
+    @Test
+    @DisplayName("T12: нас 63")
+    void ageSixtyThree() {
+        assertEquals(10000, tp.basePrice(63));
+    }
+
+    @Test
+    @DisplayName("T13: нас 64")
+    void ageSixtyFour() {
+        assertEquals(10000, tp.basePrice(64));
+    }
+
+    @Test
+    @DisplayName("T14: нас 65")
+    void ageSixtyFive() {
+        assertEquals(4000, tp.basePrice(65));
+    }
+
+    @Test
+    @DisplayName("T15: нас 66")
+    void ageSixtySix() {
+        assertEquals(4000, tp.basePrice(66));
+    }
+
+    @Test
+    @DisplayName("T16: нас 119")
+    void age119() {
+        assertEquals(4000, tp.basePrice(119));
+    }
+
+    @Test
+    @DisplayName("T17: нас 120")
+    void age120() {
+        assertEquals(4000, tp.basePrice(120));
+    }
+
+    @Test
+    @DisplayName("T18: нас 121 хүчингүй")
+    void age121() {
+        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(121));
+    }
+
+    @Test
+    @DisplayName("T19: бүлгийн хэмжээ -1")
+    void negativeGroup() {
+        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(30, false, -1));
+    }
+
+    @Test
+    @DisplayName("T20: бүлгийн хэмжээ 0")
+    void zeroGroup() {
+        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(30, false, 0));
+    }
+
+    @Test
+    @DisplayName("T21: бүлгийн хэмжээ 1")
+    void groupOne() {
+        assertEquals(10000, tp.finalPrice(30, false, 1));
+    }
+
+    @Test
+    @DisplayName("T22: бүлгийн хэмжээ 2")
+    void groupTwo() {
+        assertEquals(10000, tp.finalPrice(30, false, 2));
+    }
+
+    @Test
+    @DisplayName("T23: бүлгийн хэмжээ 8")
+    void groupEight() {
+        assertEquals(10000, tp.finalPrice(30, false, 8));
+    }
+
+    @Test
+    @DisplayName("T24: бүлгийн хэмжээ 9")
+    void groupNine() {
+        assertEquals(10000, tp.finalPrice(30, false, 9));
+    }
+
+    @Test
+    @DisplayName("T25: бүлгийн хэмжээ 10")
+    void groupTen() {
+        assertEquals(8500, tp.finalPrice(30, false, 10));
+    }
+
+    @Test
+    @DisplayName("T26: бүлгийн хэмжээ 11")
+    void groupEleven() {
+        assertEquals(8500, tp.finalPrice(30, false, 11));
+    }
+
+    @Test
+    @DisplayName("T27: амралтын өдөр 20 хувь нэмэгдэнэ")
+    void weekendExactPrice() {
+        assertEquals(12000, tp.finalPrice(30, true, 1));
+    }
+
+    @Test
+    @DisplayName("T28: том хүн, амралтын өдөр, бүлэг")
+    void adultWeekendGroup() {
+        assertEquals(10200, tp.finalPrice(30, true, 10));
+    }
+
+    @Test
+    @DisplayName("T29: хүүхэд, амралтын өдөр, бүлэг")
+    void childWeekendGroup() {
+        assertEquals(5100, tp.finalPrice(12, true, 10));
+    }
+
+    @Test
+    @DisplayName("T30: ахмад, амралтын өдөр, бүлэг")
+    void seniorWeekendGroup() {
+        assertEquals(4080, tp.finalPrice(70, true, 10));
+    }
+
+    @Test
+    @DisplayName("T31: багачууд, амралтын өдөр, бүлэг")
+    void toddlerWeekendGroup() {
+        assertEquals(0, tp.finalPrice(3, true, 10));
+    }
+
+    @Test
+    @DisplayName("T32: эцсийн үнэ, сөрөг нас")
+    void finalPriceNegativeAge() {
+        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(-1, false, 1));
+    }
+
+    @Test
+    @DisplayName("T33: эцсийн үнэ, нас 121")
+    void finalPriceInvalidAge() {
+        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(121, false, 1));
+    }
+}
+=== FULL SOURCE DIFF ===
+diff --git a/src/main/java/mn/edu/must/sqat/TicketPricing.java b/src/main/java/mn/edu/must/sqat/TicketPricing.java
+index de6d330..60fb5fa 100644
+--- a/src/main/java/mn/edu/must/sqat/TicketPricing.java
++++ b/src/main/java/mn/edu/must/sqat/TicketPricing.java
+@@ -33,13 +33,13 @@ public final class TicketPricing {
+         if (age < 0 || age > 120) {
+             throw new IllegalArgumentException("нас 0-120 хооронд байх ёстой");
+         }
+-        if (age <= 6) {
++        if (age <= 5) {
+             return 0;
+         }
+         if (age <= 17) {
+             return 5000;
+         }
+-        if (age > 65) {
++        if (age >= 65) {
+             return 4000;
+         }
+         return 10000;
+@@ -52,7 +52,7 @@ public final class TicketPricing {
+         }
+         int price = basePrice(age);
+         if (weekend) {
+-            price = price + price / 20;
++            price = price + price / 5;
+         }
+         if (groupSize >= 10) {
+             price = price * 85 / 100;
+diff --git a/src/test/java/mn/edu/must/sqat/TicketPricingSpecificationTest.java b/src/test/java/mn/edu/must/sqat/TicketPricingSpecificationTest.java
+new file mode 100644
+index 0000000..3cde41f
+--- /dev/null
++++ b/src/test/java/mn/edu/must/sqat/TicketPricingSpecificationTest.java
+@@ -0,0 +1,210 @@
++package mn.edu.must.sqat;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++
++class TicketPricingSpecificationTest {
++
++    private final TicketPricing tp = new TicketPricing();
++
++    @Test
++    @DisplayName("T01: нас -1 хүчингүй")
++    void ageMinusOne() {
++        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(-1));
++    }
++
++    @Test
++    @DisplayName("T02: нас 0")
++    void ageZero() {
++        assertEquals(0, tp.basePrice(0));
++    }
++
++    @Test
++    @DisplayName("T03: нас 1")
++    void ageOne() {
++        assertEquals(0, tp.basePrice(1));
++    }
++
++    @Test
++    @DisplayName("T04: нас 4")
++    void ageFour() {
++        assertEquals(0, tp.basePrice(4));
++    }
++
++    @Test
++    @DisplayName("T05: нас 5")
++    void ageFive() {
++        assertEquals(0, tp.basePrice(5));
++    }
++
++    @Test
++    @DisplayName("T06: нас 6")
++    void ageSix() {
++        assertEquals(5000, tp.basePrice(6));
++    }
++
++    @Test
++    @DisplayName("T07: нас 7")
++    void ageSeven() {
++        assertEquals(5000, tp.basePrice(7));
++    }
++
++    @Test
++    @DisplayName("T08: нас 16")
++    void ageSixteen() {
++        assertEquals(5000, tp.basePrice(16));
++    }
++
++    @Test
++    @DisplayName("T09: нас 17")
++    void ageSeventeen() {
++        assertEquals(5000, tp.basePrice(17));
++    }
++
++    @Test
++    @DisplayName("T10: нас 18")
++    void ageEighteen() {
++        assertEquals(10000, tp.basePrice(18));
++    }
++
++    @Test
++    @DisplayName("T11: нас 19")
++    void ageNineteen() {
++        assertEquals(10000, tp.basePrice(19));
++    }
++
++    @Test
++    @DisplayName("T12: нас 63")
++    void ageSixtyThree() {
++        assertEquals(10000, tp.basePrice(63));
++    }
++
++    @Test
++    @DisplayName("T13: нас 64")
++    void ageSixtyFour() {
++        assertEquals(10000, tp.basePrice(64));
++    }
++
++    @Test
++    @DisplayName("T14: нас 65")
++    void ageSixtyFive() {
++        assertEquals(4000, tp.basePrice(65));
++    }
++
++    @Test
++    @DisplayName("T15: нас 66")
++    void ageSixtySix() {
++        assertEquals(4000, tp.basePrice(66));
++    }
++
++    @Test
++    @DisplayName("T16: нас 119")
++    void age119() {
++        assertEquals(4000, tp.basePrice(119));
++    }
++
++    @Test
++    @DisplayName("T17: нас 120")
++    void age120() {
++        assertEquals(4000, tp.basePrice(120));
++    }
++
++    @Test
++    @DisplayName("T18: нас 121 хүчингүй")
++    void age121() {
++        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(121));
++    }
++
++    @Test
++    @DisplayName("T19: бүлгийн хэмжээ -1")
++    void negativeGroup() {
++        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(30, false, -1));
++    }
++
++    @Test
++    @DisplayName("T20: бүлгийн хэмжээ 0")
++    void zeroGroup() {
++        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(30, false, 0));
++    }
++
++    @Test
++    @DisplayName("T21: бүлгийн хэмжээ 1")
++    void groupOne() {
++        assertEquals(10000, tp.finalPrice(30, false, 1));
++    }
++
++    @Test
++    @DisplayName("T22: бүлгийн хэмжээ 2")
++    void groupTwo() {
++        assertEquals(10000, tp.finalPrice(30, false, 2));
++    }
++
++    @Test
++    @DisplayName("T23: бүлгийн хэмжээ 8")
++    void groupEight() {
++        assertEquals(10000, tp.finalPrice(30, false, 8));
++    }
++
++    @Test
++    @DisplayName("T24: бүлгийн хэмжээ 9")
++    void groupNine() {
++        assertEquals(10000, tp.finalPrice(30, false, 9));
++    }
++
++    @Test
++    @DisplayName("T25: бүлгийн хэмжээ 10")
++    void groupTen() {
++        assertEquals(8500, tp.finalPrice(30, false, 10));
++    }
++
++    @Test
++    @DisplayName("T26: бүлгийн хэмжээ 11")
++    void groupEleven() {
++        assertEquals(8500, tp.finalPrice(30, false, 11));
++    }
++
++    @Test
++    @DisplayName("T27: амралтын өдөр 20 хувь нэмэгдэнэ")
++    void weekendExactPrice() {
++        assertEquals(12000, tp.finalPrice(30, true, 1));
++    }
++
++    @Test
++    @DisplayName("T28: том хүн, амралтын өдөр, бүлэг")
++    void adultWeekendGroup() {
++        assertEquals(10200, tp.finalPrice(30, true, 10));
++    }
++
++    @Test
++    @DisplayName("T29: хүүхэд, амралтын өдөр, бүлэг")
++    void childWeekendGroup() {
++        assertEquals(5100, tp.finalPrice(12, true, 10));
++    }
++
++    @Test
++    @DisplayName("T30: ахмад, амралтын өдөр, бүлэг")
++    void seniorWeekendGroup() {
++        assertEquals(4080, tp.finalPrice(70, true, 10));
++    }
++
++    @Test
++    @DisplayName("T31: багачууд, амралтын өдөр, бүлэг")
++    void toddlerWeekendGroup() {
++        assertEquals(0, tp.finalPrice(3, true, 10));
++    }
++
++    @Test
++    @DisplayName("T32: эцсийн үнэ, сөрөг нас")
++    void finalPriceNegativeAge() {
++        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(-1, false, 1));
++    }
++
++    @Test
++    @DisplayName("T33: эцсийн үнэ, нас 121")
++    void finalPriceInvalidAge() {
++        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(121, false, 1));
++    }
++}
+=== MAVEN CONFIGURATION ===
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>mn.edu.must.sqat</groupId>
+  <artifactId>lab16-final</artifactId>
+  <version>1.0</version>
+  <packaging>jar</packaging>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.10.2</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- 1-р хаалга: кодын хэв маяг (Checkstyle) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>3.3.1</version>
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <failOnViolation>true</failOnViolation>
+          <consoleOutput>true</consoleOutput>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+        </configuration>
+        <executions>
+          <execution>
+            <id>checkstyle-check</id>
+            <phase>validate</phase>
+            <goals><goal>check</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- 2-р хаалга: нэгжийн тестүүд (Surefire) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+      </plugin>
+
+      <!-- 3-р хаалга: код хамралт (JaCoCo, шугамын хамралт >= 80%) -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>0.8.12</version>
+        <executions>
+          <execution>
+            <goals><goal>prepare-agent</goal></goals>
+          </execution>
+          <execution>
+            <id>report</id>
+            <phase>verify</phase>
+            <goals><goal>report</goal></goals>
+          </execution>
+          <execution>
+            <id>coverage-check</id>
+            <phase>verify</phase>
+            <goals><goal>check</goal></goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>0.80</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Хэсэг 4: mutation testing (mvn org.pitest:pitest-maven:mutationCoverage) -->
+      <plugin>
+        <groupId>org.pitest</groupId>
+        <artifactId>pitest-maven</artifactId>
+        <version>1.16.1</version>
+        <dependencies>
+          <dependency>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-junit5-plugin</artifactId>
+            <version>1.2.1</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <targetClasses><param>mn.edu.must.sqat.*</param></targetClasses>
+          <targetTests><param>mn.edu.must.sqat.*</param></targetTests>
+          <mutators><value>STRONGER</value></mutators>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
+=== TEST RESULTS ===
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------< mn.edu.must.sqat:lab16-final >--------------------
+[INFO] Building lab16-final 1.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ lab16-final ---
+[INFO] Deleting /home/bulgan/lab16-final/target
+[INFO] 
+[INFO] --- checkstyle:3.3.1:check (checkstyle-check) @ lab16-final ---
+[INFO] Starting audit...
+Audit done.
+[INFO] You have 0 Checkstyle violations.
+[INFO] 
+[INFO] --- jacoco:0.8.12:prepare-agent (default) @ lab16-final ---
+[INFO] argLine set to -javaagent:/home/bulgan/.m2/repository/org/jacoco/org.jacoco.agent/0.8.12/org.jacoco.agent-0.8.12-runtime.jar=destfile=/home/bulgan/lab16-final/target/jacoco.exec
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ lab16-final ---
+[INFO] skip non existing resourceDirectory /home/bulgan/lab16-final/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ lab16-final ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 1 source file with javac [debug release 17] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ lab16-final ---
+[INFO] skip non existing resourceDirectory /home/bulgan/lab16-final/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ lab16-final ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 2 source files with javac [debug release 17] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ lab16-final ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running mn.edu.must.sqat.TicketPricingSpecificationTest
+[INFO] Tests run: 33, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.149 s -- in mn.edu.must.sqat.TicketPricingSpecificationTest
+[INFO] Running mn.edu.must.sqat.TicketPricingTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in mn.edu.must.sqat.TicketPricingTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 41, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.1.2:jar (default-jar) @ lab16-final ---
+[INFO] Building jar: /home/bulgan/lab16-final/target/lab16-final-1.0.jar
+[INFO] 
+[INFO] --- jacoco:0.8.12:report (report) @ lab16-final ---
+[INFO] Loading execution data file /home/bulgan/lab16-final/target/jacoco.exec
+[INFO] Analyzed bundle 'lab16-final' with 1 classes
+[INFO] 
+[INFO] --- jacoco:0.8.12:check (coverage-check) @ lab16-final ---
+[INFO] Loading execution data file /home/bulgan/lab16-final/target/jacoco.exec
+[INFO] Analyzed bundle 'lab16-final' with 1 classes
+[INFO] All coverage checks have been met.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.262 s
+[INFO] Finished at: 2026-12-19T23:49:04+08:00
+[INFO] ------------------------------------------------------------------------
+=== MUTATION RESULTS ===
+>> Generated 7 Killed 7 (100%)
+> KILLED 7 SURVIVED 0 TIMED_OUT 0 NON_VIABLE 0 
+> MEMORY_ERROR 0 NOT_STARTED 0 STARTED 0 RUN_ERROR 0 
+> NO_COVERAGE 0 
+--------------------------------------------------------------------------------
+> org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator
+>> Generated 4 Killed 4 (100%)
+> KILLED 4 SURVIVED 0 TIMED_OUT 0 NON_VIABLE 0 
+> MEMORY_ERROR 0 NOT_STARTED 0 STARTED 0 RUN_ERROR 0 
+> NO_COVERAGE 0 
+--------------------------------------------------------------------------------
+> org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE
+>> Generated 1 Killed 1 (100%)
+> KILLED 1 SURVIVED 0 TIMED_OUT 0 NON_VIABLE 0 
+> MEMORY_ERROR 0 NOT_STARTED 0 STARTED 0 RUN_ERROR 0 
+> NO_COVERAGE 0 
+--------------------------------------------------------------------------------
+> org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_IF
+>> Generated 7 Killed 7 (100%)
+> KILLED 7 SURVIVED 0 TIMED_OUT 0 NON_VIABLE 0 
+> MEMORY_ERROR 0 NOT_STARTED 0 STARTED 0 RUN_ERROR 0 
+> NO_COVERAGE 0 
+--------------------------------------------------------------------------------
+> org.pitest.mutationtest.engine.gregor.mutators.MathMutator
+>> Generated 4 Killed 4 (100%)
+> KILLED 4 SURVIVED 0 TIMED_OUT 0 NON_VIABLE 0 
+> MEMORY_ERROR 0 NOT_STARTED 0 STARTED 0 RUN_ERROR 0 
+> NO_COVERAGE 0 
+--------------------------------------------------------------------------------
+> org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_IF
+>> Generated 1 Killed 1 (100%)
+> KILLED 1 SURVIVED 0 TIMED_OUT 0 NON_VIABLE 0 
+> MEMORY_ERROR 0 NOT_STARTED 0 STARTED 0 RUN_ERROR 0 
+> NO_COVERAGE 0 
+--------------------------------------------------------------------------------
+================================================================================
+- Timings
+================================================================================
+> pre-scan for mutations : < 1 second
+> scan classpath : < 1 second
+> coverage and dependency analysis : < 1 second
+> build mutation tests : < 1 second
+> run mutation analysis : 1 seconds
+--------------------------------------------------------------------------------
+> Total  : 2 seconds
+--------------------------------------------------------------------------------
+================================================================================
+- Statistics
+================================================================================
+>> Line Coverage (for mutated classes only): 18/18 (100%)
+>> Generated 31 mutations Killed 31 (100%)
+>> Mutations with no coverage 0. Test strength 100%
+>> Ran 123 tests (3.97 tests per mutation)
+Enhanced functionality available at https://www.arcmutate.com/
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.266 s
+[INFO] Finished at: 2026-12-19T23:52:37+08:00
+[INFO] ------------------------------------------------------------------------
