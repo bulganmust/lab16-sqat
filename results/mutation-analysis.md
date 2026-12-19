@@ -33,3 +33,32 @@ Mutation score 74%-аас 100% болж өссөн.
 - results/jacoco-green.csv
 - results/mvn-verify-red.txt
 - results/mvn-verify-green.txt
+
+## PR #2 — Mutation testing
+
+| Үзүүлэлт | Before | After |
+|---|---:|---:|
+| Generated mutants | 31 | 31 |
+| Killed mutants | 31 | 31 |
+| Survived mutants | 0 | 0 |
+| Mutation score | 100% | 100% |
+| Test strength | 100% | 100% |
+
+PR #1-ийн EP/BVA тестүүд бүх мутантыг устгасан.
+Иймээс PR #2 дээр нэмэлт тест бичих шаардлага гараагүй.
+
+ConditionalsBoundaryMutator-ийн 7 мутантыг
+зааг утгын тестүүд илрүүлсэн.
+MathMutator-ийн 4 мутантыг үнийн яг утгыг
+шалгасан assertEquals тестүүд илрүүлсэн.
+
+Бусад нөхцөл болон буцаах утгын мутантуудыг
+спецификацид тулгуурласан тестүүд илрүүлсэн.
+
+100% mutation score нь PIT-ийн үүсгэсэн бүх
+мутантыг илрүүлснийг харуулах боловч программ
+бүх боломжит алдаанаас ангид гэдгийг батлахгүй.
+
+Нотолгоо:
+- results/pit-before.txt
+- results/pit-after.txt
